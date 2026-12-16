@@ -3,7 +3,7 @@
 
 # Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
 #
-# Copyright (c) 2026 Chengdu Changshu Robot Co., Ltd.
+# Copyright (c) 2026 Tianjin Oribot Intelligent Robot Co., Ltd.
 # https://www.openarmx.com
 #
 # This work is licensed under the Creative Commons Attribution-NonCommercial-ShareAlike
@@ -19,9 +19,14 @@
 @File    :   test_motor_one_hold.py
 @Time    :   2025/12/23 18:57:37
 @Author  :   Wei Lindong 
-@Version :   1.0
 @Desc    :   测试单电机保持
 '''
+
+from pathlib import Path
+import sys
+_REPO_ROOT = str(Path(__file__).resolve().parents[1])
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
 import time
 from openarmx_arm_driver import Robot

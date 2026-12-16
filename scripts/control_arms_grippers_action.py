@@ -3,7 +3,7 @@
 
 # Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
 #
-# Copyright (c) 2026 Chengdu Changshu Robot Co., Ltd.
+# Copyright (c) 2026 Tianjin Oribot Intelligent Robot Co., Ltd.
 # https://www.openarmx.com
 #
 # This work is licensed under the Creative Commons Attribution-NonCommercial-ShareAlike
@@ -19,7 +19,6 @@
 @File    :   control_arms_grippers_action.py
 @Time    :   2026/01/05 18:48:54
 @Author  :   Wei Lindong 
-@Version :   1.0
 @Desc    :   机器人双臂和夹爪控制脚本
              通过ROS2 Action控制左右手臂关节轨迹和左右夹爪
 '''

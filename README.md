@@ -1,222 +1,91 @@
-# OpenArmX Motor Manager
+# openarmx_manager
 
-English | [简体中文](README_CN.md)
+[中文版](README_CN.md) | [Technical Reference (EN)](REFERENCE.md) | [技术详解 (CN)](REFERENCE_CN.md)
 
-OpenArmX Multi-Robot Motor Management System - A PySide6-based graphical control tool for dual-arm robots.
+**Version**: `V6.1`
 
-## Overview
+## Package Overview
 
-`openarmx_motor_manager` is a desktop application for managing and controlling OpenArmX dual-arm robots. The system supports simultaneous management of multiple robots, providing an intuitive graphical interface for motor control, status monitoring, and CAN interface management.
+`openarmx_manager` is the standalone PySide6 desktop management console suite for the **OpenArmX V6.1** bimanual manipulator platform (low-level CAN communication is backed by the `openarmx-arm-driver` Python package).
 
-## Features
+## Directory Structure
 
-### Multi-Robot Management
-- Support for simultaneous connection and management of multiple dual-arm robots
-- Each robot displayed in an independent tab
-- Automatic detection and pairing of CAN interfaces (can0-can1, can2-can3, ...)
-- Manual CAN channel configuration support
-
-### CAN Interface Management
-- One-click enable/disable all CAN interfaces
-- Automatic detection of real CAN interfaces (filtering virtual interfaces)
-- View CAN interface status and bitrate
-- Support for automatic sudo password input
-
-### Motor Control
-- **Enable All Motors** - Batch enable all motors on both arms
-- **Disable All Motors** - Batch stop all motors on both arms
-- **Go Home** - Command all motors to return to zero position
-- **Set Zero** - Set current position as motor zero point
-- **Single Motor Test** - Precise control of individual motors in MIT mode
-- **Test All Motors** - Execute simple motion tests
-
-### Motor Status Monitoring
-- Real-time display of motor status (position, velocity, torque, temperature)
-- Mode status indication (Motor mode/Reset mode/Cali mode)
-- Fault status monitoring
-
-### Multi-Language Support
-- 中文 (zh_CN)
-- English (en_US)
-- 日本語 (ja_JP)
-- Русский (ru_RU)
-
-## Project Structure
-
-```
-openarmx_motor_manager/
-├── GUI_MultiRobot.py          # Program entry point
-├── __init__.py                # Package initialization
-├── requirements.txt           # Dependency list
-├── config/
-│   ├── config.yaml            # Configuration file
-│   ├── config_manager.py      # Configuration manager
-│   └── script_finder.py       # Script finder
-├── ui/
-│   ├── MainUI_MultiRobot.py   # Main interface
-│   ├── RobotPage.py           # Robot control page
-│   ├── RobotWorker.py         # Worker thread
-│   ├── SingleMotorTestDialog.py  # Single motor test dialog
-│   ├── SettingsDialog.py      # Settings dialog
-│   ├── ConfigDialog.py        # Configuration dialog
-│   ├── translations.yaml      # Multi-language translation file
-│   ├── ui/                    # Qt Designer UI files
-│   │   ├── MainUI.ui
-│   │   ├── TestMotorUI.ui
-│   │   ├── ui_MainUI.py
-│   │   └── ui_TestMotorUI.py
-│   └── texture/               # Icon resources
-│       ├── icon.ico
-│       └── icon.png
-├── utils/
-│   └── can_detector.py        # CAN interface detector
-└── scripts/                   # Command-line scripts
-    ├── en_all_can.py          # Enable all CAN interfaces
-    ├── dis_all_can.py         # Disable all CAN interfaces
-    ├── en_all_motors.py       # Enable all motors
-    ├── dis_all_motors.py      # Stop all motors
-    ├── check_motor_status.py  # Check motor status
-    ├── control_motor_gohome.py  # Motor go home
-    ├── set_motor_zero.py      # Set zero point
-    ├── test_motor_one_CSP.py  # Single motor CSP mode test
-    ├── test_motor_one_MIT.py  # Single motor MIT mode test
-    ├── test_motor_one_by_one.py  # Test motors one by one
-    └── test_motor_all_random.py  # Test all motors randomly
+```text
+openarmx_manager/
+├── openarmx_manager/             # PySide6 desktop application
+│   ├── config/                   # Defaults & XDG config manager (~/.config/openarmx/config.yaml)
+│   ├── homing/                   # 7-module cooperative CSP/MIT safe homing engine
+│   ├── ros_backend/              # Self-contained ROS 2 worker, process manager, schema & state decoder
+│   ├── scripts/                  # Isolated ROS 2 JSON-lines subprocess (ros_console_backend.py)
+│   ├── ui/                       # PySide6 multi-robot pages, dialogs, stylesheets & bilingual i18n
+│   └── utils/                    # CAN detector, CAN/ROS ownership interlock, bridge & modular launch builder
+├── scripts/                      # 15 standalone CLI maintenance, test & inspection utilities
+├── openarmx_manager_gui.py       # Desktop GUI entry point
+├── requirements.txt              # Python runtime dependencies (python-can, PyYAML, PySide6)
+└── COLCON_IGNORE                 # Excludes repository from colcon build
 ```
 
-## Installation
+## Key Capabilities
 
-### Dependencies
+- **Multi-Robot Desktop Console**: Manage one or more OpenArmX robots concurrently in tabs with cross-tab CAN uniqueness checks, bilingual live UI switching (`zh_CN` / `en_US`), and offline/fake-hardware workspace support when no CAN adapter is attached.
+- **CAN Management & Motor Maintenance**: Host-wide SocketCAN enable/disable/status monitoring (`ip link`), read-only 16-motor status tables (`OB04` / `OB03` / `OB00`), safe zero setting, single/all-motor tests, and an embedded 11-parameter editor separating volatile RAM writes from Flash saves with automatic JSON backups.
+- **Cooperative Safe Homing (`openarmx_manager/homing/`)**: 5th-order minimum-jerk homing supporting both CSP and MIT modes with ±90° start-range gating, kernel-timestamp freshness verification, `SetupBus` keepalive, backpressure retry, 10° tracking-error abort, and verified post-stop Reset confirmation.
+- **Hardware Ownership Interlock**: Prevents dual-master CAN contention between direct Python maintenance and ROS 2 `ros2_control` using non-blocking OS `flock` probes and `/proc` inspection, while still permitting read-only status checks and parameter inspection.
+- **Process-Isolated ROS 2 Orchestration**: Launches and monitors `openarmx.control_v2.launch.py` (with modular topology, per-side modes, J8 gripper bus divider, and peak bus-load estimation), `move_group_v2.launch.py`, VR reception (`openarmx_teleop_bridge_vr_node` + `vr_cartesian_rt_mapper`), and standalone `openarmx_cartesian_trajectory_adapter` with strict ordered shutdown (`ik → moveit → bridge → control`).
+
+## Quick Start
+
+### 1. Install Dependencies
+
+Install the low-level driver and GUI runtime dependencies via `pip`:
 
 ```bash
+pip install openarmx-arm-driver
+cd /path/to/openarmx_ws/src/openarmx_motor_manager
 pip install -r requirements.txt
 ```
 
-Main dependencies:
-- PySide6 >= 6.5.0
-- PyYAML >= 6.0
-- openarmx_arm_driver >= 1.1.5
-- python-can >= 4.0.0
-
-### System Requirements
-- Linux operating system (CAN interface support required)
-- Python 3.8+
-- CAN hardware device (e.g., USB-CAN adapter)
-
-## Usage
-
-### Launch GUI Application
+### 2. Launch Desktop Manager
 
 ```bash
-cd /path/to/openarmx_motor_manager
-python3 GUI_MultiRobot.py
+python3 openarmx_manager_gui.py
 ```
 
-### Quick Start
+`openarmx_manager_gui.py` launches the PySide6 desktop console directly from the source directory. When opening ROS 2 orchestration pages, it automatically locates the workspace `install/setup.bash` (via `$OPENARMX_WS` or ancestor traversal) and spawns the isolated ROS 2 helper subprocess.
 
-1. **Enable CAN Interfaces**
-   - Menu bar → CAN → Enable CAN Interfaces
-   - First-time use requires sudo password input
-
-2. **Add Robot**
-   - Menu bar → Robot → Add Robot
-   - Choose automatic or manual CAN channel configuration
-   - System requires at least 2 CAN interfaces to control one dual-arm robot
-
-3. **Control Motors**
-   - Use motor control buttons in the robot page
-   - Check output panel for operation results
-
-### Command-Line Scripts
-
-You can also use command-line scripts directly:
+### 3. Run Standalone CLI Utilities (`scripts/`)
 
 ```bash
-# Enable all CAN interfaces
-python scripts/en_all_can.py
-
-# Enable all motors
-python scripts/en_all_motors.py
-
-# Check motor status
-python scripts/check_motor_status.py
-
-# Motor go home
-python scripts/control_motor_gohome.py
-
-# Disable all motors
-python scripts/dis_all_motors.py
-
-# Disable all CAN interfaces
-python scripts/dis_all_can.py
+python3 scripts/inspect_sdk.py
+python3 scripts/check_motor_status.py
 ```
 
-## Configuration
+## Desktop Pages Overview
 
-Configuration file is located at `config/config.yaml` with the following settings:
+| Page | Primary Function |
+| --- | --- |
+| **Devices & Connections** | Live right/left CAN interface status (`UP`/`DOWN`/`BUS-OFF`, bitrate, error counts) and host-wide CAN start/stop |
+| **Motor Maintenance** | Safe Homing / Stop Homing, Set Zero, Test All Motors, Read-Only 16-Motor Status Table, and 3-tab Maintenance Settings (Homing, Display Units, 11-Parameter RAM/Flash Editor) |
+| **ROS Control Stack** | Fake/Real hardware toggle, MIT/CSP/Speed modes, Unified/Trajectory/Forward/Cartesian RT topology, QP/DLS/FD solver, modular gripper & 250 Hz divider, live bus-load estimate |
+| **MoveIt** | Velocity/acceleration scaling, start-tolerance configuration, and `move_group_v2.launch.py` lifecycle management |
+| **VR Receiver** | Host IPv4 discovery for Pico configuration, one-click bundled launch of `openarmx_teleop_bridge_vr_node` + `vr_cartesian_rt_mapper`, and live pose Hz telemetry |
+| **Cartesian Trajectory CTC** | Standalone dual-arm `openarmx_cartesian_trajectory_adapter` launcher (blocks duplicate launch when Unified stack already provides CTC) |
+| **Diagnostics** | Live interlock state, ROS nodes/controllers/actions snapshot, and identity-verified stop controls for residual OpenArmX ROS 2 processes |
 
-```yaml
-version: 2.0.0
-first_run: false              # Whether it's the first run
-language: zh_CN               # Interface language
-sudo_password: ""             # sudo password (stored in plaintext, ensure security)
-last_can_channels:            # Last used CAN channels
-  right: can0
-  left: can1
-scripts:                      # MoveIt script paths
-  moveit_sim: ""
-  moveit_can: ""
-```
-
-## Safety Notice
-
-When using single motor test function, please note:
-
-1. Ensure motors are securely mounted and no personnel are nearby
-2. Operator's hand should hover over the emergency stop button
-3. For initial testing, parameter values should be less than 10% of maximum
-4. Press emergency stop button immediately if any abnormality is detected
-
-## API Dependencies
-
-This system is based on the `openarmx_arm_driver` package, mainly using the following features:
-
-- `Robot` - Dual-arm robot control class
-- `get_all_can_interfaces()` - Get all CAN interfaces
-- `get_available_can_interfaces()` - Get enabled CAN interfaces
-- `enable_can_interface()` - Enable CAN interface
-- `disable_can_interface()` - Disable CAN interface
-- `check_can_interface_type()` - Check interface type (real/virtual)
-- `verify_can_interface()` - Verify interface status
-
-## Author
-
-- **Wei Lindong** (魏林栋)
-- Company: Chengdu Changshu Robot Co., Ltd. (成都长数机器人有限公司)
-- Website: https://openarmx.com/
-
-## Version
-
-v2.0.0
-
-## License
-
-This work is licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0).
-
-Copyright (c) 2026 Chengdu Changshu Robot Co., Ltd. (成都长数机器人有限公司)
-
-For more details, see the [LICENSE](LICENSE) file or visit: http://creativecommons.org/licenses/by-nc-sa/4.0/
+For the `openarmx_arm_driver` semantic API, interlock rules, homing state machine, dual-Qt JSON-lines IPC protocol, and CLI script index, see [REFERENCE.md](REFERENCE.md).
 
 ---
 
 ## 📞 Contact Us
 
-### Chengdu Changshu Robot Co., Ltd.
+### Chengdu Changshu Robotics Co., Ltd.
+**成都长数机器人有限公司**
 
-| Contact           | Information                                                                                                  |
-| ----------------- | ------------------------------------------------------------------------------------------------------------ |
-| 📧 Email          | [openarmrobot@gmail.com](mailto:openarmrobot@gmail.com)                                                      |
-| 📱 Phone / WeChat | +86-17746530375                                                                                              |
-| 🌐 Website        | [https://openarmx.com/](https://openarmx.com/)                                                               |
-| 📍 Address        | Huacheng Machinery Plant, No.11 Xinye 8th Street, West Area, Tianjin Economic-Technological Development Area |
-| 👤 Contact Person | Mr. Wang                                                                                                     |
+| Contact | Information |
+|---------|-------------|
+| 📧 Email | openarmrobot@gmail.com |
+| 📱 Phone / WeChat | +86-17746530375 |
+| 🌐 Website | https://openarmx.com/ |
+| 🌐 Documentation | http://docs.openarmx.com/ |
+| 📍 Address | Daochao Robotics Experience Base (Tomorrow City), Tianjin Humanoid Robot Center, Xiqing District, Tianjin, China |
+| 👤 Contact | Mr. Wang |

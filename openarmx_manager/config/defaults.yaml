@@ -1,0 +1,13 @@
+first_run: true
+scripts:
+  moveit_sim: src/openarmx_ros2/openarmx_bimanual_moveit_config/run_bimanual_moveit_sim.sh
+  moveit_can: src/openarmx_ros2/openarmx_bimanual_moveit_config/run_bimanual_moveit_with_can2.0.sh
+default_scripts:
+  moveit_sim: src/openarmx_ros2/openarmx_bimanual_moveit_config/run_bimanual_moveit_sim.sh
+  moveit_can: src/openarmx_ros2/openarmx_bimanual_moveit_config/run_bimanual_moveit_with_can2.0.sh
+language: zh_CN
+last_can_channels:
+  right: can0
+  left: can1
+sudo_password: ''
+default_password: ''

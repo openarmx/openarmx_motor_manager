@@ -4,7 +4,7 @@
 
 # Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
 #
-# Copyright (c) 2026 Chengdu Changshu Robot Co., Ltd.
+# Copyright (c) 2026 Tianjin Oribot Intelligent Robot Co., Ltd.
 # https://www.openarmx.com
 #
 # This work is licensed under the Creative Commons Attribution-NonCommercial-ShareAlike
@@ -20,9 +20,14 @@
 @File    :   control_motor_gohome.py
 @Time    :   2025/12/23 14:41:42
 @Author  :   Wei Lindong 
-@Version :   1.0
 @Desc    :   机器人回零
 '''
+
+from pathlib import Path
+import sys
+_REPO_ROOT = str(Path(__file__).resolve().parents[1])
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
 from openarmx_arm_driver import Robot, get_available_can_interfaces
 
@@ -112,13 +117,13 @@ def main():
 
     robots = []
 
-    for idx, (left_can, right_can) in enumerate(valid_pairs, 1):
-        print(f"\n【Robot #{idx}】CAN通道: {left_can}-{right_can}")
+    for idx, (right_can, left_can) in enumerate(valid_pairs, 1):
+        print(f"\n【Robot #{idx}】CAN通道: 右臂={right_can}, 左臂={left_can}")
         print("-" * 60)
 
         try:
-            # 实例化Robot
-            robot = Robot(left_can_channel=left_can, right_can_channel=right_can)
+            # 实例化Robot（偶数通道=右臂，奇数通道=左臂）
+            robot = Robot(right_can_channel=right_can, left_can_channel=left_can)
             robots.append(robot)
 
             # 使能所有电机
@@ -128,16 +133,16 @@ def main():
             robot.move_all_to_zero(kp=10, kd=1.0)
 
         except Exception as e:
-            print(f"✗ Robot #{idx} (can{left_can}-can{right_can}) 初始化或查询失败: {e}")
+            print(f"✗ Robot #{idx} ({right_can}-{left_can}) 初始化或回零失败: {e}")
 
     # 步骤4: 清理资源
     print("\n" + "=" * 60)
     print("清理资源...")
     for robot in robots:
         try:
-            robot.close()
-        except:
-            pass
+            robot.shutdown()
+        except Exception as e:
+            print(f"✗ 清理 Robot 资源失败: {e}")
 
     print(f"\n✓ 完成！共检查了 {len(robots)} 个Robot")
     return 0
